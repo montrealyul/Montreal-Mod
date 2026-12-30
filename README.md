@@ -1,6 +1,8 @@
 # Montreal Mod, by MontrealYUL
 
-By MontrealYUL. Modules Sonic Rainboom, Compliments, Footsteps, and Atmospherics are by Spoop from Frogware.
+By MontrealYUL. 
+
+Modules Sonic Rainboom, Compliments, Footsteps, and Atmospherics are by Spoop, originally featured in Frogware.
 
 MOSTLY AI SLOP!!!!! Purely shitpost client with minimal practical uses. but it has soul and that's what matters.
 
