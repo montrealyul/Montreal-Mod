@@ -33,6 +33,13 @@ public class MontyChat {
         Pattern.compile("^From ([A-Za-z0-9_]{1,16})[:>] ?(.*)$", Pattern.DOTALL),
         Pattern.compile("^\\[([A-Za-z0-9_]{1,16}) -> me\\]:? ?(.*)$", Pattern.DOTALL)
     };
+    private static final Pattern WHISPER_COMMAND = Pattern.compile("(?i)^(?:w|whisper|msg|message|tell|m)\\s+([A-Za-z0-9_]{1,16})\\s+(.+)$", Pattern.DOTALL);
+    private static final Pattern REPLY_COMMAND = Pattern.compile("(?i)^(?:r|reply)\\s+(.+)$", Pattern.DOTALL);
+    private static final Pattern[] OUTGOING_ECHOES = {
+        Pattern.compile("(?i)^You (?:whisper|whispers|tell|tells|message|messages)(?: to)? ([A-Za-z0-9_]{1,16})[:>] ?(.*)$", Pattern.DOTALL),
+        Pattern.compile("(?i)^To ([A-Za-z0-9_]{1,16})[:>] ?(.*)$", Pattern.DOTALL)
+    };
+    private static final Pattern ROUTED_WHISPER = Pattern.compile("^\\[?([A-Za-z0-9_]{1,16}) -> ([A-Za-z0-9_]{1,16})\\]?:? ?(.*)$", Pattern.DOTALL);
     private static final Pattern NAME_START = Pattern.compile("^[A-Za-z0-9_]{3,16}\\s");
     private static final Pattern COLON_CHAT = Pattern.compile("^[A-Za-z0-9_]{1,16}: ");
     private static final Pattern DEATH = Pattern.compile("(?i)\\b(died|death|dead|dying|kill\\w*|slain|slew|slay\\w*|gave up|their life|murder\\w*|assassinat\\w*|execut\\w*|destroy\\w*|annihilat\\w*|obliterat\\w*|eliminat\\w*|exterminat\\w*|vaporiz\\w*|disintegrat\\w*|decimat\\w*|demolish\\w*|pulveriz\\w*|perish\\w*|expir\\w*|deceas\\w*|defeat\\w*|terminat\\w*|delet\\w*|erased|wiped|remov\\w*|fell|fall\\w*|plummet\\w*|plunge\\w*|drown\\w*|suffocat\\w*|chok\\w*|starv\\w*|dehydrat\\w*|burn\\w*|burnt|incinerat\\w*|cremat\\w*|roast\\w*|toast\\w*|melt\\w*|scorch\\w*|explod\\w*|detonat\\w*|blew|blown|shot|snip\\w*|impal\\w*|skewer\\w*|stab\\w*|slic\\w*|ripped|torn|shred\\w*|maul\\w*|mangl\\w*|crush\\w*|squash\\w*|squish\\w*|flatten\\w*|splatter\\w*|pummel\\w*|bludgeon\\w*|hammer\\w*|smash\\w*|wither\\w*|froze\\w*|frozen|poison\\w*|stung|gored|trampl\\w*|yeet\\w*|launch\\w*|pricked|doomed|broke|broken|neck|reduc\\w*|sprain\\w*|tripp\\w*|swam|swim|breath\\w*|gib\\w*|sever\\w*|messed|drank|beaten|beat|fisted|jitter\\w*|flesh|pulp|boneless|meaty|lava|magma|void|separat\\w*|seperat\\w*|consum\\w*|stomp\\w*|mince|eaten|devour\\w*|dust|explos\\w*|forgot to eat|thrown|cliff|suicide|bomb\\w*|combust\\w*|deconstruct\\w*|ash(?:es)?|nest|own life|abus\\w*|unmade|unmak\\w*|maim\\w*|swarm\\w*|buri\\w*|push\\w*|eras\\w*|bloody rain|butcher\\w*|themsel\\w*|committed|hit the ground|couldn't swim|reduced into|to death)\\b", Pattern.CASE_INSENSITIVE);
@@ -41,9 +48,11 @@ public class MontyChat {
 
     private static final Deque<Death> feed = new ArrayDeque<>();
     private static final Deque<Component> whisperLog = new ArrayDeque<>();
+    private static final Deque<PendingWhisper> pendingSentWhispers = new ArrayDeque<>();
     private static final List<Tab> tabHitboxes = new ArrayList<>();
     private static long tick;
     private static int unread;
+    private static String lastWhisperPartner;
 
     // Messages
 
@@ -63,14 +72,16 @@ public class MontyChat {
         }
 
         if (options.whispers.get()) {
-            for (Pattern pattern : WHISPERS) {
-                Matcher matcher = pattern.matcher(text);
-                if (!matcher.matches()) continue;
+            String ownName = mc.player == null ? "you" : mc.player.getName().getString();
+            if (!handleWhisperEcho(text, ownName)) {
+                for (Pattern pattern : WHISPERS) {
+                    Matcher matcher = pattern.matcher(text);
+                    if (!matcher.matches()) continue;
 
-                whisperLog.addLast(Component.literal("§d" + matcher.group(1) + "§7 → §f" + matcher.group(2)));
-                while (whisperLog.size() > WHISPER_MAX) whisperLog.removeFirst();
-                unread++;
-                break;
+                    recordWhisper(matcher.group(1), ownName, matcher.group(2));
+                    lastWhisperPartner = matcher.group(1);
+                    break;
+                }
             }
         }
 
@@ -103,6 +114,82 @@ public class MontyChat {
     private static int hue(String name) {
         float hue = Math.floorMod(name.hashCode(), 360) / 360f;
         return Color.getHSBColor(hue, 0.5f, 0.95f).getRGB() & 0xFFFFFF;
+    }
+
+    public static void recordOutgoingWhisper(String input) {
+        ChatOptions options = options();
+        if (options == null || !options.whispers.get() || mc.player == null || input == null) return;
+
+        String command = input.trim().replaceAll("\\s+", " ");
+        if (command.startsWith("/")) command = command.substring(1);
+
+        String recipient;
+        String message;
+        Matcher whisper = WHISPER_COMMAND.matcher(command);
+        if (whisper.matches()) {
+            recipient = whisper.group(1);
+            message = whisper.group(2);
+        } else {
+            Matcher reply = REPLY_COMMAND.matcher(command);
+            if (!reply.matches() || lastWhisperPartner == null) return;
+            recipient = lastWhisperPartner;
+            message = reply.group(1);
+        }
+
+        String sender = mc.player.getName().getString();
+        recordWhisper(sender, recipient, message);
+        lastWhisperPartner = recipient;
+        pendingSentWhispers.addLast(new PendingWhisper(recipient, message));
+        while (pendingSentWhispers.size() > WHISPER_MAX) pendingSentWhispers.removeFirst();
+    }
+
+    private static boolean handleWhisperEcho(String text, String ownName) {
+        for (Pattern pattern : OUTGOING_ECHOES) {
+            Matcher matcher = pattern.matcher(text);
+            if (!matcher.matches()) continue;
+            recordOutgoingEcho(ownName, matcher.group(1), matcher.group(2));
+            return true;
+        }
+
+        Matcher routed = ROUTED_WHISPER.matcher(text);
+        if (!routed.matches()) return false;
+
+        String sender = routed.group(1);
+        String recipient = routed.group(2);
+        String message = routed.group(3);
+        if (sender.equalsIgnoreCase(ownName) || sender.equalsIgnoreCase("you")) {
+            recordOutgoingEcho(ownName, recipient, message);
+            return true;
+        }
+        if (recipient.equalsIgnoreCase("me") || recipient.equalsIgnoreCase(ownName)) {
+            recordWhisper(sender, ownName, message);
+            lastWhisperPartner = sender;
+            return true;
+        }
+        return false;
+    }
+
+    private static void recordOutgoingEcho(String sender, String recipient, String message) {
+        if (consumePendingWhisper(recipient, message)) return;
+        recordWhisper(sender, recipient, message);
+        lastWhisperPartner = recipient;
+    }
+
+    private static boolean consumePendingWhisper(String recipient, String message) {
+        Iterator<PendingWhisper> iterator = pendingSentWhispers.iterator();
+        while (iterator.hasNext()) {
+            PendingWhisper pending = iterator.next();
+            if (!pending.recipient.equalsIgnoreCase(recipient) || !pending.message.equals(message)) continue;
+            iterator.remove();
+            return true;
+        }
+        return false;
+    }
+
+    private static void recordWhisper(String sender, String recipient, String message) {
+        whisperLog.addLast(Component.literal("§d" + sender + "§7 → §d" + recipient + "§7: §f" + message));
+        while (whisperLog.size() > WHISPER_MAX) whisperLog.removeFirst();
+        unread++;
     }
 
     private static boolean isDeath(Component message, String text) {
@@ -150,7 +237,9 @@ public class MontyChat {
     private void onGameLeft(GameLeftEvent event) {
         feed.clear();
         whisperLog.clear();
+        pendingSentWhispers.clear();
         unread = 0;
+        lastWhisperPartner = null;
         ChatOptions options = options();
         if (options != null) options.activeTab = 0;
     }
@@ -319,6 +408,9 @@ public class MontyChat {
     }
 
     private record Death(String text, long born) {
+    }
+
+    private record PendingWhisper(String recipient, String message) {
     }
 
     private record Tab(int index, float x1, float y1, float x2, float y2) {

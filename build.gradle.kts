@@ -73,6 +73,7 @@ tasks {
     }
 
     jar {
+        archiveFileName.set("${archivesBaseName}${project.version}.jar")
         inputs.property("archivesName", archivesBaseName)
         val licenseName = "LICENSE_$archivesBaseName"
 

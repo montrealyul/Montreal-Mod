@@ -18,12 +18,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class SonicRainboom extends Module {
+    private static final int BOOM_SEGMENTS = 96;
+    private static final double BOOM_RADIAL_EXTENT = 1.0 + 0.62 * 1.25;
+
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
     private final Setting<Integer> length = sgGeneral.add(new IntSetting.Builder()
         .name("trail-length")
         .description("How long the trail lasts, in ticks.")
-        .defaultValue(90)
+        .defaultValue(69)
         .range(10, 300)
         .sliderRange(10, 300)
         .build()
@@ -32,7 +35,7 @@ public class SonicRainboom extends Module {
     private final Setting<Double> width = sgGeneral.add(new DoubleSetting.Builder()
         .name("width")
         .description("Trail width in blocks.")
-        .defaultValue(3.0)
+        .defaultValue(0.5)
         .range(0.5, 8.0)
         .sliderRange(0.5, 8.0)
         .build()
@@ -103,7 +106,7 @@ public class SonicRainboom extends Module {
     private final Setting<Boolean> boomSound = sgGeneral.add(new BoolSetting.Builder()
         .name("boom-sound")
         .description("Plays a crack with each boom.")
-        .defaultValue(true)
+        .defaultValue(false)
         .visible(boom::get)
         .build()
     );
@@ -260,17 +263,30 @@ public class SonicRainboom extends Module {
     }
 
     private void ring(Vec3 origin, Vec3 right, Vec3 up, double radius, float progress, float ringHue, float fade, float intensity) {
-        Vec3 r = right.scale(radius * 1.35);
-        Vec3 u = up.scale(radius * 1.35);
         Color params = params(progress, ringHue - Mth.floor(ringHue), intensity, fade);
 
-        boomMesh.ensureQuadCapacity();
-        boomMesh.quad(
-            vertex(boomMesh, origin.subtract(r).subtract(u), 0, 0, params),
-            vertex(boomMesh, origin.subtract(r).add(u), 0, 1, params),
-            vertex(boomMesh, origin.add(r).add(u), 1, 1, params),
-            vertex(boomMesh, origin.add(r).subtract(u), 1, 0, params)
-        );
+        boomMesh.ensureTriCapacity();
+        int center = vertex(boomMesh, origin, 0.5f, 0.5f, params);
+
+        for (int i = 0; i < BOOM_SEGMENTS; i++) {
+            double angle0 = Math.PI * 2 * i / BOOM_SEGMENTS;
+            double angle1 = Math.PI * 2 * (i + 1) / BOOM_SEGMENTS;
+            double x0 = Math.cos(angle0) * BOOM_RADIAL_EXTENT;
+            double y0 = Math.sin(angle0) * BOOM_RADIAL_EXTENT;
+            double x1 = Math.cos(angle1) * BOOM_RADIAL_EXTENT;
+            double y1 = Math.sin(angle1) * BOOM_RADIAL_EXTENT;
+            Vec3 edge0 = origin
+                .add(right.scale(x0 * radius * 1.35))
+                .add(up.scale(y0 * radius * 1.35));
+            Vec3 edge1 = origin
+                .add(right.scale(x1 * radius * 1.35))
+                .add(up.scale(y1 * radius * 1.35));
+
+            boomMesh.ensureTriCapacity();
+            int first = vertex(boomMesh, edge0, (float) ((x0 + 1) * 0.5), (float) ((y0 + 1) * 0.5), params);
+            int second = vertex(boomMesh, edge1, (float) ((x1 + 1) * 0.5), (float) ((y1 + 1) * 0.5), params);
+            boomMesh.triangle(center, first, second);
+        }
     }
 
     private static Color params(float r, float g, float b, float a) {

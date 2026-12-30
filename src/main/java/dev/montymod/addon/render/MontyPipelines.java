@@ -16,6 +16,7 @@ public final class MontyPipelines {
 
     public static final RenderPipeline TRAIL = world("rainbow_trail");
     public static final RenderPipeline BOOM = world("rainboom");
+    public static final RenderPipeline JOINT = joint();
 
     public static final RenderPipeline COPY = fullscreen("copy", BindGroupLayout.builder()
         .withUniform("u_Color", UniformType.COMBINED_IMAGE_SAMPLER)
@@ -52,6 +53,25 @@ public final class MontyPipelines {
             .withVertexShader(id("shaders/fullscreen.vsh"))
             .withFragmentShader(id("shaders/" + name + ".fsh"))
             .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withCull(false)
+            .build());
+    }
+
+    private static RenderPipeline joint() {
+        BindGroupLayout layout = BindGroupLayout.builder()
+            .withUniform("MeshData", UniformType.UNIFORM_BUFFER)
+            .withUniform("JointTexture", UniformType.COMBINED_IMAGE_SAMPLER)
+            .build();
+
+        return MeteorRenderPipelinesAccessor.montymod$add(RenderPipeline.builder()
+            .withBindGroupLayout(layout)
+            .withLocation(id("pipeline/joint"))
+            .withVertexBinding(0, POS_TEX_COLOR)
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+            .withVertexShader(id("shaders/world.vsh"))
+            .withFragmentShader(id("shaders/joint.fsh"))
+            .withDepthStencilState(new DepthStencilState(DepthStencilState.DEFAULT.depthTest(), false))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withCull(false)
             .build());

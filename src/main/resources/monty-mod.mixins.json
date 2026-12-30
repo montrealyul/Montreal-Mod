@@ -7,7 +7,8 @@
     "ChatComponentMixin",
     "ChatScreenMixin",
     "MeteorRenderPipelinesAccessor",
-    "EquipmentGuardMixin"
+    "EquipmentGuardMixin",
+    "KushAvatarRendererMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

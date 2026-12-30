@@ -3,10 +3,8 @@
 
 // The sonic rainboom's shockwave ring.
 //
-// One quad is drawn per boom, facing along the flight axis and scaled to the ring's current radius. Every
-// band, the shock rim and the feathered wake are generated here, so the whole effect costs four vertices
-// however wide it gets — a ring built from line segments needs hundreds and still looks like a polygon up
-// close.
+// A circular fan is drawn per boom, facing along the flight axis and scaled to the ring's current radius.
+// The radial fan gives the distance-field shader enough coverage to keep the visible footprint circular.
 //
 // v_Params carries, per vertex:
 //   r  expansion progress, 0 at the burst and 1 at the end of its life
@@ -40,12 +38,12 @@ vec3 spectrum(float x) {
 }
 
 void main() {
-    vec2 quadCoord = v_Uv * 2.0 - 1.0;
+    vec2 ringCoord = v_Uv * 2.0 - 1.0;
     float t = v_Params.r;
-    float radius = length(quadCoord);
+    float radius = length(ringCoord);
 
-    // The ring always sits at the quad's edge; the quad itself is what grows. Its band narrows as it
-    // expands, which is what sells the energy thinning out rather than a circle simply getting bigger.
+    // The ring stays near radial coordinate 1 while its band narrows, selling the energy thinning out
+    // rather than a circle simply getting bigger.
     float thickness = mix(0.62, 0.26, t);
     float across = (radius - 1.0) / thickness;
     if (abs(across) > 1.15) discard;
@@ -59,7 +57,7 @@ void main() {
     colour = mix(colour, vec3(1.0), rim * 0.85);
 
     // Fine radial striations, turning slowly, so the ring reads as moving air rather than a flat decal.
-    float angle = atan(quadCoord.y, quadCoord.x);
+    float angle = atan(ringCoord.y, ringCoord.x);
     float striations = 0.82 + 0.18 * sin(angle * 26.0 + t * 9.0);
 
     // Trailing side feathers out much more softly than the leading edge.
