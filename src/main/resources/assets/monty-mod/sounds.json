@@ -1,0 +1,10 @@
+{
+  "retard_callout": {
+    "sounds": [
+      {
+        "name": "monty-mod:retard_callout",
+        "stream": false
+      }
+    ]
+  }
+}

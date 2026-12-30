@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "dev.montymod.addon.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "BetterChatMixin",
+    "ChatComponentMixin",
+    "ChatScreenMixin",
+    "MeteorRenderPipelinesAccessor",
+    "EquipmentGuardMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

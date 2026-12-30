@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "monty-mod",
+  "version": "${version}",
+  "name": "Monty Mod",
+  "description": "Monty Mod features for Meteor.",
+  "authors": [
+    "MontrealYUL",
+    "Spoop"
+  ],
+  "contact": {},
+  "icon": "assets/monty-mod/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "meteor": [
+      "dev.montymod.addon.MontyModAddon"
+    ]
+  },
+  "custom": {
+    "meteor-client:color": "244,143,177",
+    "modmenu": {
+      "parent": {
+        "id": "meteor-client"
+      }
+    }
+  },
+  "depends": {
+    "java": ">=${jdk_version}",
+    "minecraft": "${minecraft_version}",
+    "meteor-client": "*"
+  },
+  "license": "AGPL-3.0-or-later",
+  "mixins": [
+    "monty-mod.mixins.json"
+  ]
+}
