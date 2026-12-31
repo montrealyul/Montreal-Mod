@@ -3,6 +3,7 @@ package dev.montymod.addon.modules;
 import dev.montymod.addon.audio.MontySounds;
 import dev.montymod.addon.MontyModAddon;
 import meteordevelopment.meteorclient.events.world.TickEvent;
+import meteordevelopment.meteorclient.settings.DoubleSetting;
 import meteordevelopment.meteorclient.settings.IntSetting;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.systems.modules.Module;
@@ -23,10 +24,10 @@ public class Retard extends Module {
         .build()
     );
 
-    private final Setting<Integer> cooldown = settings.getDefaultGroup().add(new IntSetting.Builder()
+    private final Setting<Double> cooldown = settings.getDefaultGroup().add(new DoubleSetting.Builder()
         .name("cooldown")
         .description("Seconds between ground warnings.")
-        .defaultValue(1)
+        .defaultValue(1.0)
         .range(0.1, 5)
         .sliderRange(0.1, 5)
         .build()
@@ -57,7 +58,7 @@ public class Retard extends Module {
         if (start.y - hit.getLocation().y <= alertHeight.get()) {
             mc.gui.hud.getChat().addClientSystemMessage(Component.literal("retard"));
             mc.player.playSound(MontySounds.RETARD_CALLOUT, 1f, 1f);
-            cooldownTicks = cooldown.get() * 20;
+            cooldownTicks = (int) Math.round(cooldown.get() * 20);
         }
     }
 }

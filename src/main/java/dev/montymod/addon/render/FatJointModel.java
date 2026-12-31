@@ -54,21 +54,29 @@ public final class FatJointModel {
     }
 
     public static void renderAttached(PoseStack.Pose pose, VertexConsumer vertices, int light, int overlay, double scale) {
-        for (int i = 0; i < TRIANGLES.length; i += 8) {
-            float x = (float) (TRIANGLES[i] * scale);
-            float y = (float) (-TRIANGLES[i + 2] * scale);
-            float z = (float) (TRIANGLES[i + 1] * scale);
-            float nx = TRIANGLES[i + 5];
-            float ny = -TRIANGLES[i + 7];
-            float nz = TRIANGLES[i + 6];
-
-            vertices.addVertex(pose, x, y, z)
-                .setColor(255, 255, 255, 255)
-                .setUv(TRIANGLES[i + 3], TRIANGLES[i + 4])
-                .setOverlay(overlay)
-                .setLight(light)
-                .setNormal(pose, nx, ny, nz);
+        for (int i = 0; i < TRIANGLES.length; i += 24) {
+            // entityCutout assembles quads; duplicate the last vertex to preserve each triangle.
+            appendAttachedVertex(pose, vertices, light, overlay, scale, i);
+            appendAttachedVertex(pose, vertices, light, overlay, scale, i + 8);
+            appendAttachedVertex(pose, vertices, light, overlay, scale, i + 16);
+            appendAttachedVertex(pose, vertices, light, overlay, scale, i + 16);
         }
+    }
+
+    private static void appendAttachedVertex(PoseStack.Pose pose, VertexConsumer vertices, int light, int overlay, double scale, int i) {
+        float x = (float) (TRIANGLES[i] * scale);
+        float y = (float) (-TRIANGLES[i + 2] * scale);
+        float z = (float) (TRIANGLES[i + 1] * scale);
+        float nx = TRIANGLES[i + 5];
+        float ny = -TRIANGLES[i + 7];
+        float nz = TRIANGLES[i + 6];
+
+        vertices.addVertex(pose, x, y, z)
+            .setColor(255, 255, 255, 255)
+            .setUv(TRIANGLES[i + 3], TRIANGLES[i + 4])
+            .setOverlay(overlay)
+            .setLight(light)
+            .setNormal(pose, nx, ny, nz);
     }
 
     private static ModelData load() {

@@ -10,5 +10,6 @@ Modules (category "Monty Mod"): Atmospherics, Sonic Rainboom, Footsteps, Complim
 ALSO Better Chat has a cool module from Frogware that adds a whispers tab. Cool shit.
 
 "Fat Joint" (https://skfb.ly/p8HON) by 3D Crackhouse is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+The Fat Joint mesh was modified to make it rounder.
 
 Build with JDK 25: `./gradlew build`. The jar is written to `build/libs/`.
