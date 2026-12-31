@@ -27,15 +27,15 @@ public class Retard extends Module {
         .name("cooldown")
         .description("Seconds between ground warnings.")
         .defaultValue(1)
-        .range(1, 30)
-        .sliderRange(1, 30)
+        .range(0.1, 5)
+        .sliderRange(0.1, 5)
         .build()
     );
 
     private int cooldownTicks;
 
     public Retard() {
-        super(MontyModAddon.CATEGORY, "retard", "Displays a throttled low-altitude warning during controlled flight.");
+        super(MontyModAddon.CATEGORY, "retard", "Displays a throttled low-altitude warning during controlled flight. Uses the 'RETARD' sound from Airbus Airplanes.");
     }
 
     @Override
